@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>Velour Store</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+body {
+  font-family: 'Cairo', sans-serif;
+  background: #f6f4f0;
+  margin: 0;
+}
+.container {
+  max-width: 400px;
+  margin: auto;
+  padding: 20px;
+}
+input, button {
+  width: 100%;
+  padding: 15px;
+  border-radius: 15px;
+  border: none;
+  margin-top: 10px;
+}
+button {
+  background: #a77c65;
+  color: white;
+  font-weight: bold;
+}
+.card {
+  background: white;
+  padding: 20px;
+  border-radius: 20px;
+}
+.product {
+  background: white;
+  padding: 10px;
+  border-radius: 20px;
+  margin-top: 10px;
+}
+img {
+  width: 100%;
+  border-radius: 15px;
+}
+</style>
+
+</head>
+<body>
+
+<div id="app"></div>
+
+<script type="module">
+
+// Firebase
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "dummy-api-key",
+  authDomain: "dummy.firebaseapp.com",
+  projectId: "dummy-project-id"
+};
+
+const appFirebase = initializeApp(firebaseConfig);
+const auth = getAuth(appFirebase);
+const db = getFirestore(appFirebase);
+
+let user = null;
+let products = [];
+
+const app = document.getElementById("app");
+
+// تسجيل دخول
+function renderLogin() {
+  app.innerHTML = `
+    <div class="container">
+      <div class="card">
+        <h2>تسجيل الدخول</h2>
+        <input id="name" placeholder="الاسم">
+        <input id="phone" placeholder="الهاتف">
+        <button onclick="login()">دخول</button>
+      </div>
+    </div>
+  `;
+}
+
+window.login = function () {
+  const name = document.getElementById("name").value;
+  const phone = document.getElementById("phone").value;
+
+  if (!name || !phone) return alert("أدخل البيانات");
+
+  renderStore();
+};
+
+// عرض المتجر
+function renderStore() {
+  app.innerHTML = `
+    <div class="container">
+      <h2>المتجر</h2>
+      <div id="products"></div>
+      <button onclick="renderAdd()">إضافة منتج</button>
+    </div>
+  `;
+  renderProducts();
+}
+
+// عرض المنتجات
+function renderProducts() {
+  const container = document.getElementById("products");
+  container.innerHTML = "";
+
+  products.forEach(p => {
+    container.innerHTML += `
+      <div class="product">
+        <img src="${p.imageUrl}">
+        <h3>${p.name}</h3>
+        <p>${p.price} $</p>
+      </div>
+    `;
+  });
+}
+
+// إضافة منتج
+function renderAdd() {
+  app.innerHTML = `
+    <div class="container">
+      <div class="card">
+        <h2>إضافة منتج</h2>
+        <input id="pname" placeholder="اسم المنتج">
+        <input id="pprice" placeholder="السعر">
+        <input id="pimg" placeholder="رابط الصورة">
+        <button onclick="addProduct()">نشر</button>
+      </div>
+    </div>
+  `;
+}
+
+window.addProduct = async function () {
+  const name = document.getElementById("pname").value;
+  const price = document.getElementById("pprice").value;
+  const imageUrl = document.getElementById("pimg").value;
+
+  await addDoc(collection(db, "products"), {
+    name,
+    price,
+    imageUrl
+  });
+
+  renderStore();
+};
+
+// Firebase init
+signInAnonymously(auth);
+
+onAuthStateChanged(auth, (u) => {
+  user = u;
+  renderLogin();
+});
+
+// جلب المنتجات
+onSnapshot(collection(db, "products"), (snapshot) => {
+  products = snapshot.docs.map(doc => doc.data());
+  renderProducts();
+});
+
+</script>
+
+</body>
+</html>
